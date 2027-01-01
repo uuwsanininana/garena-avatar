@@ -117,12 +117,6 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
   #turnstileBox { margin-top:16px; max-width:100%; overflow:hidden; }
   #turnstileWidget { min-height:65px; max-width:100%; }
   #turnstileWidget iframe { max-width:100%; }
-  .accInfo { display:flex; gap:14px; align-items:center; text-align:left; }
-  .accAvatar { border-radius:14px; object-fit:cover; flex:none; }
-  .accInfo dl { margin:0; display:grid; gap:4px; }
-  .accInfo dl div { display:flex; gap:8px; }
-  .accInfo dt { color:var(--muted); min-width:110px; }
-  .accInfo dd { margin:0; font-weight:600; word-break:break-all; }
   #loginState,#uploadState { display:inline-block; max-width:100%; margin-top:14px;
     vertical-align:middle; overflow-wrap:anywhere; }
   #loginState:empty,#uploadState:empty { display:none; }
@@ -742,27 +736,7 @@ function handleCaptcha(res) {
 // nhớ JS (không localStorage/sessionStorage) để upload đăng nhập lại,
 // xóa trắng ô tài khoản/mật khẩu khỏi DOM và ẩn toàn bộ form, chỉ còn
 // trạng thái gọn. Đăng xuất xóa cả bộ nhớ lẫn form rồi hiện form trống.
-function escHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-function accountInfoHtml(info) {
-  if (!info) return `<span class="ok">Đăng nhập thành công</span>`;
-  const rows = [];
-  if (info.nickname) rows.push(["Nickname", info.nickname]);
-  if (info.username) rows.push(["Username", info.username]);
-  if (info.uid) rows.push(["UID", info.uid]);
-  if (info.version) rows.push(["Phiên bản hồ sơ", info.version]);
-  const img = info.avatar_url
-    ? `<img class="accAvatar" src="${escHtml(info.avatar_url)}" alt="" width="72" height="72" onerror="this.remove()">`
-    : (info.avatar_id
-      ? `<img class="accAvatar" src="${API_BASE}/api/preview?file=${encodeURIComponent(info.avatar_id)}" alt="" width="72" height="72" onerror="this.remove()">`
-      : "");
-  return `<div class="accInfo">${img}<dl>` +
-    rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${escHtml(v)}</dd></div>`).join("") +
-    `</dl></div>`;
-}
-function setLoggedIn(on, uid, info) {
+function setLoggedIn(on) {
   $("btnLogout").style.display = on ? "" : "none";
   if (on) {
     if ($("account").value && $("password").value)
@@ -776,7 +750,7 @@ function setLoggedIn(on, uid, info) {
     $("loginForm").style.display = "none";
     $("captchaBox").style.display = "none";
     $("turnstileBox").style.display = "none";
-    $("loginState").innerHTML = accountInfoHtml(info);
+    $("loginState").innerHTML = `<span class="ok">Đăng nhập thành công</span>`;
   } else {
     savedCreds = null; captchaKey = "";
     $("account").value = ""; $("password").value = ""; $("captcha").value = "";
@@ -797,7 +771,7 @@ $("btnLogin").onclick = async () => {
     $("loginState").innerHTML = res.ok
       ? `<span class="ok">Đăng nhập thành công</span>`
       : `<span class="err">${res.error}</span>`;
-    if (res.ok) setLoggedIn(true, res.uid, res.info);
+    if (res.ok) setLoggedIn(true);
   } catch (e) {
     if (!e._logged)
       logLine(`Đăng nhập thất bại: ${e && e.message || e}`, "LỖI");
@@ -838,7 +812,7 @@ $("btnUpload").onclick = async () => {
       main_b64: b64(main.bytes), tn_b64: b64(tn.bytes) });
     handleCaptcha(res);
     if (res.ok) {
-      setLoggedIn(true, res.uid, res.info);
+      setLoggedIn(true);
       $("uploadState").innerHTML = `<span class="ok">Thành công</span>`;
     } else {
       if (savedCreds && TURNSTILE_SITEKEY && /chống bot/.test(res.error || ""))
