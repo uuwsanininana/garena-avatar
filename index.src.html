@@ -64,7 +64,8 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
   .logo::after { content:""; position:absolute; inset:0; pointer-events:none;
     background:linear-gradient(180deg,#ffffff38,transparent 48%); }
   h1 { font-size:clamp(28px,5vw,40px); line-height:1.05; margin:0; letter-spacing:-.045em;
-    overflow-wrap:anywhere; }
+    white-space:nowrap; }
+  .heroTitle { flex:1 1 auto; }
   h2 { font-size:17px; line-height:1.3; margin:0 0 8px; display:flex; align-items:center; gap:10px; }
   .step { width:27px; height:27px; border-radius:50%; flex:none; display:grid; place-items:center;
     background:var(--stepBg); color:var(--accent); font-size:14px; font-weight:800; border:1px solid var(--stepLine); }
@@ -171,8 +172,12 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
   @media (max-width:430px) {
     body { padding-left:max(10px,env(safe-area-inset-left));
       padding-right:max(10px,env(safe-area-inset-right)); }
-    .hero { padding:22px 18px; }
-    #btnLogout { padding:8px 13px; font-size:13px; }
+    .hero { padding:20px 16px; }
+    .heroTop { gap:8px; }
+    .logo { width:42px; height:42px; border-radius:14px; font-size:23px; }
+    h1 { font-size:clamp(20px,5.6vw,25px); }
+    #btnTheme { width:36px; height:36px; min-height:36px; font-size:16px; }
+    #btnLogout { padding:7px 11px; font-size:13px; min-height:38px; }
     .card { padding:16px; }
     .cropSide .row { gap:10px; }
     input[type=file] { padding:9px; }
@@ -184,6 +189,11 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
     #turnstileWidget { transform:scale(.9); width:300px; height:59px; }
     .cropSide .row { grid-template-columns:1fr 1fr; }
     h2 { font-size:16px; }
+    .heroTop { gap:6px; }
+    .logo { width:38px; height:38px; border-radius:12px; font-size:21px; }
+    h1 { font-size:19px; }
+    #btnTheme { width:32px; height:32px; min-height:32px; font-size:15px; }
+    #btnLogout { padding:6px 9px; font-size:12px; min-height:34px; }
   }
   @media (min-width:1100px) {
     .wrap { max-width:1020px; }
@@ -221,18 +231,20 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
 
 <div class="card">
   <h2><span class="step">1</span>Đăng nhập Garena</h2>
+  <div id="loginForm">
   <div class="row loginRow">
     <div><label for="account">Tài khoản</label><input id="account" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username, email hoặc số điện thoại"></div>
     <div><label for="password">Mật khẩu</label><div class="pwWrap"><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu Garena"><button type="button" id="btnTogglePassword" class="pwToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
+  </div>
+  <button id="btnLogin">Đăng nhập</button>
   </div>
   <div id="captchaBox" style="display:none">
     <label for="captcha">Server yêu cầu captcha — nhập mã trong ảnh:</label>
     <img id="captchaImg" alt="captcha" style="display:block;margin:6px 0;background:#fff">
     <input id="captcha" placeholder="Mã captcha">
-    <small>Ảnh tải trực tiếp từ captcha.garena.com. Nếu ảnh không hiện, bấm Đăng nhập lại để lấy mã mới.</small>
+    <small>Ảnh tải trực tiếp từ captcha.garena.com. Nếu ảnh không hiện, thử lại để lấy mã mới.</small>
   </div>
   <div id="turnstileBox" style="display:none"><div id="turnstileWidget"></div></div>
-  <button id="btnLogin">Đăng nhập</button>
   <span id="loginState" aria-live="polite"></span>
 </div>
 
@@ -669,8 +681,10 @@ function setButtonBusy(btn, busy, busyLabel) {
     btn.classList.remove("busy");
   }
 }
+let savedCreds = null;
 function creds() {
-  return { account: $("account").value, password: $("password").value,
+  return { account: savedCreds ? savedCreds.account : $("account").value,
+    password: savedCreds ? savedCreds.password : $("password").value,
     account_type: "auto",
     captcha_key: captchaKey, captcha: $("captcha").value,
     turnstile_token: turnstileToken };
@@ -718,12 +732,34 @@ function handleCaptcha(res) {
     $("captcha").value = ""; $("captcha").focus();
   }
 }
-// Nút Đăng xuất chỉ hiện sau khi đăng nhập/upload thành công.
+// Sau đăng nhập/upload thành công: giữ thông tin đăng nhập trong bộ
+// nhớ JS (không localStorage/sessionStorage) để upload đăng nhập lại,
+// xóa trắng ô tài khoản/mật khẩu khỏi DOM và ẩn toàn bộ form, chỉ còn
+// trạng thái gọn. Đăng xuất xóa cả bộ nhớ lẫn form rồi hiện form trống.
 function setLoggedIn(on, uid) {
   $("btnLogout").style.display = on ? "" : "none";
-  if (on && uid) $("loginState").innerHTML =
-    `<span class="ok">Đăng nhập thành công</span>`;
-  if (!on) $("loginState").textContent = "";
+  if (on) {
+    if ($("account").value && $("password").value)
+      savedCreds = { account: $("account").value, password: $("password").value };
+    $("account").value = ""; $("password").value = ""; $("captcha").value = "";
+    $("password").type = "password";
+    $("btnTogglePassword").textContent = "Hiện";
+    $("btnTogglePassword").setAttribute("aria-label", "Hiện mật khẩu");
+    $("btnTogglePassword").setAttribute("aria-pressed", "false");
+    captchaKey = "";
+    $("loginForm").style.display = "none";
+    $("captchaBox").style.display = "none";
+    $("turnstileBox").style.display = "none";
+    $("loginState").innerHTML = `<span class="ok">Đăng nhập thành công</span>`;
+  } else {
+    savedCreds = null; captchaKey = "";
+    $("account").value = ""; $("password").value = ""; $("captcha").value = "";
+    $("loginForm").style.display = "";
+    $("captchaBox").style.display = "none";
+    $("turnstileBox").style.display = TURNSTILE_SITEKEY ? "block" : "none";
+    resetTurnstile();
+    $("loginState").textContent = "";
+  }
 }
 $("btnLogin").onclick = async () => {
   logSection("Đăng nhập");
@@ -735,8 +771,7 @@ $("btnLogin").onclick = async () => {
     $("loginState").innerHTML = res.ok
       ? `<span class="ok">Đăng nhập thành công</span>`
       : `<span class="err">${res.error}</span>`;
-    if (res.ok) { $("captchaBox").style.display = "none"; captchaKey = "";
-      setLoggedIn(true, res.uid); }
+    if (res.ok) setLoggedIn(true, res.uid);
   } catch (e) {
     if (!e._logged)
       logLine(`Đăng nhập thất bại: ${e && e.message || e}`, "LỖI");
@@ -746,12 +781,18 @@ $("btnLogin").onclick = async () => {
 };
 $("btnLogout").onclick = async () => {
   logSection("Đăng xuất");
-  await post("/api/logout", {});
+  try { await post("/api/logout", {}); } catch {}
   setLoggedIn(false);
   logLine("Đăng xuất thành công", "OK");
 };
 $("btnUpload").onclick = async () => {
   if (!img) { alert("Hãy chọn ảnh trước."); return; }
+  if (savedCreds && TURNSTILE_SITEKEY && !turnstileToken) {
+    $("turnstileBox").style.display = "block";
+    $("uploadState").innerHTML =
+      `<span class="err">Hoàn thành xác minh chống bot ở bước 1 rồi bấm upload lại.</span>`;
+    return;
+  }
   logSection("Upload avatar");
   setButtonBusy($("btnUpload"), true, "Đang upload...");
   $("uploadState").textContent = "Đang upload...";
@@ -774,6 +815,8 @@ $("btnUpload").onclick = async () => {
       setLoggedIn(true, res.uid);
       $("uploadState").innerHTML = `<span class="ok">Thành công</span>`;
     } else {
+      if (savedCreds && TURNSTILE_SITEKEY && /chống bot/.test(res.error || ""))
+        $("turnstileBox").style.display = "block";
       $("uploadState").innerHTML = `<span class="err">${res.error}</span>`;
     }
   } catch (e) {
