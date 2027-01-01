@@ -1,0 +1,14 @@
+{
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "name": "garena-avatar-worker",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node test_offline.mjs",
+    "build": "node build.mjs"
+  },
+  "type": "module"
+}
