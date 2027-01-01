@@ -260,6 +260,78 @@ assert.ok(page.includes(`function ${M.setLoggedIn}(${M.on},${M.uid})`));
 assert.ok(page.includes(`${M.setLoggedIn}(true,${M.res}.uid)`));
 assert.ok(page.includes(`${M.setLoggedIn}(false)`));
 
+// Sau đăng nhập: ẩn form + xóa mật khẩu khỏi DOM, creds giữ trong bộ
+// nhớ JS cho upload; đăng xuất hiện lại form trống + xóa bộ nhớ.
+{
+  const srcPage = readFileSync(new URL("./index.src.html", import.meta.url), "utf8");
+  assert.ok(page.includes('id="loginForm"'));
+  assert.ok(page.indexOf('id="loginForm"') < page.indexOf('id="btnLogin"'));
+  assert.ok(page.indexOf('id="btnLogin"') < page.indexOf('id="captchaBox"'));
+  assert.ok(page.indexOf('id="btnLogin"') < page.indexOf('id="turnstileBox"'));
+  assert.ok(page.includes(`${M.$}("loginForm").style.display="none"`));
+  assert.ok(page.includes(`${M.$}("loginForm").style.display=""`));
+  assert.ok(page.includes(`${M.$}("password").value=""`));
+  assert.ok(page.includes(`let ${M.savedCreds}=null`));
+  assert.ok(page.includes(
+    `account:${M.savedCreds}?${M.savedCreds}.account:${M.$}("account").value`));
+  assert.ok(page.includes(
+    `password:${M.savedCreds}?${M.savedCreds}.password:${M.$}("password").value`));
+  assert.ok(!/(?:localStorage|sessionStorage)\.setItem\("(?:account|password|creds)"/.test(srcPage),
+    "không lưu creds vào storage");
+  // Header mobile: tiêu đề 1 dòng, co gọn khi có nút theme + Đăng xuất
+  assert.ok(page.includes("white-space:nowrap"));
+  assert.ok(page.includes("h1{font-size:clamp(20px,5.6vw,25px)}"));
+  assert.ok(page.includes("h1{font-size:19px}"));
+  // Chạy thật creds/setLoggedIn trích từ bản nguồn với DOM giả
+  const start = srcPage.indexOf("let savedCreds = null;");
+  const end = srcPage.indexOf('$("btnLogin").onclick');
+  assert.ok(start > 0 && end > start);
+  const els = {};
+  const mkEl = () => ({ style: {}, value: "", textContent: "", innerHTML: "",
+    type: "password", attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; } });
+  for (const id of ["account", "password", "captcha", "captchaBox", "captchaImg",
+                    "turnstileBox", "loginForm", "loginState", "btnLogout",
+                    "btnTogglePassword"])
+    els[id] = mkEl();
+  let resets = 0;
+  const api = new Function("$", "captchaKey", "turnstileToken",
+    "TURNSTILE_SITEKEY", "resetTurnstile", "logWorkerEntries", "logLine",
+    "API_BASE",
+    srcPage.slice(start, end) + "; return { creds, setLoggedIn };")(
+    (id) => els[id], "", "", "", () => { resets++; }, () => {}, () => {}, "");
+  // Chưa đăng nhập: upload thẳng lấy creds từ form như cũ
+  els.account.value = "user@example.com"; els.password.value = "secret123";
+  els.password.type = "text";
+  assert.equal(api.creds().account, "user@example.com");
+  assert.equal(api.creds().password, "secret123");
+  // Đăng nhập thành công: form ẩn, DOM sạch, trạng thái gọn
+  api.setLoggedIn(true, 123);
+  assert.equal(els.loginForm.style.display, "none");
+  assert.equal(els.captchaBox.style.display, "none");
+  assert.equal(els.turnstileBox.style.display, "none");
+  assert.equal(els.account.value, "");
+  assert.equal(els.password.value, "");
+  assert.equal(els.password.type, "password");
+  assert.ok(els.loginState.innerHTML.includes("Đăng nhập thành công"));
+  assert.equal(els.btnLogout.style.display, "");
+  // Upload sau đăng nhập vẫn có creds từ bộ nhớ
+  assert.equal(api.creds().account, "user@example.com");
+  assert.equal(api.creds().password, "secret123");
+  assert.equal(api.creds().account_type, "auto");
+  // Đăng xuất: form trống hiện lại, bộ nhớ bị xóa, Turnstile reset
+  api.setLoggedIn(false);
+  assert.equal(els.loginForm.style.display, "");
+  assert.equal(els.account.value, "");
+  assert.equal(els.password.value, "");
+  assert.equal(els.loginState.textContent, "");
+  assert.equal(els.btnLogout.style.display, "none");
+  assert.equal(api.creds().account, "");
+  assert.equal(api.creds().password, "");
+  assert.ok(resets >= 1, "đăng xuất phải reset Turnstile");
+  console.log("UX sau đăng nhập (ẩn form/xóa mật khẩu/creds bộ nhớ): OK");
+}
+
 // Responsive mobile/PC + bản deploy minify/obfuscate + nút hỗ trợ.
 // Test chạy trên chính bản deploy Worker trả về (page) và pages/index.html.
 {
