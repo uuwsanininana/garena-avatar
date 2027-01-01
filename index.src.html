@@ -125,6 +125,19 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
     border-radius:999px; padding:8px 12px; display:inline-block; }
   #loginState .err,#uploadState .err { background:var(--errBg); border:1px solid var(--errLine);
     border-radius:12px; padding:8px 12px; display:inline-block; }
+  #gameProfile { display:grid; gap:10px; }
+  #gameProfile:empty { display:none; }
+  .gameBlock { border:1px solid var(--line); border-radius:14px;
+    background:var(--surface); padding:12px 14px; }
+  .gameBlock h3 { margin:0 0 8px; font-size:15px; overflow-wrap:anywhere; }
+  .gameBlock dl { margin:0; display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));
+    gap:6px 16px; }
+  .gameBlock .gameRow { display:flex; justify-content:space-between; gap:10px;
+    font-size:14px; min-width:0; }
+  .gameBlock dt { color:var(--muted); flex:none; }
+  .gameBlock dd { margin:0; font-weight:650; text-align:right;
+    overflow-wrap:anywhere; min-width:0; }
   button.busy { pointer-events:none; }
   button.busy::after { content:""; display:inline-block; width:14px; height:14px;
     margin-left:9px; vertical-align:-2px; border:2px solid currentColor;
@@ -246,6 +259,11 @@ try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia(
   </div>
   <div id="turnstileBox" style="display:none"><div id="turnstileWidget"></div></div>
   <span id="loginState" aria-live="polite"></span>
+</div>
+
+<div class="card" id="gameProfileCard" style="display:none">
+  <h2>Hồ sơ game</h2>
+  <div id="gameProfile"></div>
 </div>
 
 <div class="card">
@@ -736,6 +754,45 @@ function handleCaptcha(res) {
 // nhớ JS (không localStorage/sessionStorage) để upload đăng nhập lại,
 // xóa trắng ô tài khoản/mật khẩu khỏi DOM và ẩn toàn bộ form, chỉ còn
 // trạng thái gọn. Đăng xuất xóa cả bộ nhớ lẫn form rồi hiện form trống.
+// Hồ sơ game từ backend (chỉ thống kê game, không thông tin cá nhân).
+// Dựng bằng textContent để tên game/nhân vật từ server không chèn HTML.
+function renderGames(games) {
+  const box = $("gameProfile");
+  box.textContent = "";
+  $("gameProfileCard").style.display = "none";
+  if (!Array.isArray(games) || !games.length) return;
+  const labels = [["name", "Nhân vật"], ["level", "Cấp độ"],
+    ["rank", "Hạng"], ["num_match", "Số trận"], ["win_rate", "Tỉ lệ thắng"],
+    ["mvp_cnt", "MVP"], ["kill_cnt", "Hạ gục"], ["assist_cnt", "Hỗ trợ"],
+    ["skill_level", "Cấp kỹ năng"]];
+  for (const game of games) {
+    if (!game || typeof game !== "object") continue;
+    const block = document.createElement("div");
+    block.className = "gameBlock";
+    if (game.gameName) {
+      const title = document.createElement("h3");
+      title.textContent = game.gameName;
+      block.appendChild(title);
+    }
+    const list = document.createElement("dl");
+    for (const [field, label] of labels) {
+      const value = game[field];
+      if (value === undefined || value === null || value === "") continue;
+      const row = document.createElement("div");
+      row.className = "gameRow";
+      const dt = document.createElement("dt"); dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = field === "win_rate"
+        ? (typeof value === "number" ? value.toFixed(1) + "%"
+           : String(value).includes("%") ? String(value) : value + "%")
+        : String(value);
+      row.appendChild(dt); row.appendChild(dd); list.appendChild(row);
+    }
+    if (list.children.length) block.appendChild(list);
+    if (block.children.length) box.appendChild(block);
+  }
+  if (box.children.length) $("gameProfileCard").style.display = "";
+}
 function setLoggedIn(on) {
   $("btnLogout").style.display = on ? "" : "none";
   if (on) {
@@ -759,6 +816,7 @@ function setLoggedIn(on) {
     $("turnstileBox").style.display = TURNSTILE_SITEKEY ? "block" : "none";
     resetTurnstile();
     $("loginState").textContent = "";
+    renderGames(null);
   }
 }
 $("btnLogin").onclick = async () => {
@@ -771,7 +829,7 @@ $("btnLogin").onclick = async () => {
     $("loginState").innerHTML = res.ok
       ? `<span class="ok">Đăng nhập thành công</span>`
       : `<span class="err">${res.error}</span>`;
-    if (res.ok) setLoggedIn(true);
+    if (res.ok) { setLoggedIn(true); renderGames(res.games); }
   } catch (e) {
     if (!e._logged)
       logLine(`Đăng nhập thất bại: ${e && e.message || e}`, "LỖI");
@@ -813,6 +871,7 @@ $("btnUpload").onclick = async () => {
     handleCaptcha(res);
     if (res.ok) {
       setLoggedIn(true);
+      if (res.games) renderGames(res.games);
       $("uploadState").innerHTML = `<span class="ok">Thành công</span>`;
     } else {
       if (savedCreds && TURNSTILE_SITEKEY && /chống bot/.test(res.error || ""))
