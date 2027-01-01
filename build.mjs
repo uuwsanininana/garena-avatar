@@ -29,12 +29,13 @@ export const RENAME = [
   "err", "head", "input", "lines", "main", "ms",
   "out", "res", "script", "sections", "t0", "ta", "text", "tn",
   "url", "current", "data", "token", "msg", "level", "title",
-  "entries", "btn", "busy", "busyLabel", "path", "on", "uid", "size",
+  "entries", "btn", "busy", "busyLabel", "path", "on", "size",
   "quality", "show", "makeCanvas", "renderCrop", "sharpenAmountFor",
   "unsharpMask", "ratio", "isThumb", "amount", "threshold", "applied",
   "rendered", "imageData", "srcData", "tmpData", "blurData", "detail",
   "factor", "firstDim", "curCanvas", "nextCanvas", "nextDim", "sx", "sy",
   "sw", "dim", "samples", "diff", "ad", "ch", "syncThemeButton", "dark", "next",
+  "savedCreds",
 ];
 function shortName(i) {
   const abc = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
