@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7f1">
+<title>Garena Avatar Web — upload chống vỡ</title>
+<script>
+try{var t=localStorage.getItem("theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light";}
+</script>
+<style>
+  :root { color-scheme:light; --bg:#f4f7fb; --card:#fff; --ink:#17233b; --muted:#64748f;
+    --line:#dbe3ef; --accent:#e63312; --accent2:#ff7a45; --ok:#15803d; --err:#d1242f;
+    --surface:#fbfcfe; --surface2:#f2f6fc; --label:#33415c; --placeholder:#9aa8bf;
+    --hoverBorder:#b9c7dd; --btnHover:#f2f6fc; --fileBg:#fff8f5; --fileBtn:#17233b;
+    --pwBg:#eef3fa; --cropBg:#eef2f8; --stepBg:var(--stepBg); --stepLine:var(--stepLine);
+    --okBg:#e9f8ee; --okLine:#b7e4c5; --errBg:#fdf0f0; --errLine:#f2b8b8;
+    --heroLine:var(--heroLine); --heroA:var(--heroA); --heroB:var(--heroB); --heroC1:#fff; --heroC2:#fff7f1;
+    --heroC3:#eef5ff; --glowA:var(--glowA); --glowB:var(--glowB); --shadow:#1e3a5f;
+    --logoutBg:var(--logoutBg); --logoutLine:var(--logoutLine); --logoutInk:var(--logoutInk); --logBg:#fbfcfe;
+    --supportHover:#f7faff; }
+  html[data-theme=dark] { color-scheme:dark; --bg:#0d1320; --card:#16202f; --ink:#e8eef7;
+    --muted:#9db0c8; --line:#2a3a50; --ok:#4ade80; --err:#f87171;
+    --surface:#101a29; --surface2:#1b2940; --label:#c3d2e6; --placeholder:#7186a3;
+    --hoverBorder:#3d5474; --btnHover:#1e2c42; --fileBg:#1a2233; --fileBtn:#2b3f5c;
+    --pwBg:#22334d; --cropBg:#101a29; --stepBg:#2a1d22; --stepLine:#5c3226;
+    --okBg:#12301f; --okLine:#1f5c3a; --errBg:#3a1a1e; --errLine:#6e2b31;
+    --heroLine:#2a3a50; --heroA:#5c2d1a; --heroB:#1d3357; --heroC1:#16202f;
+    --heroC2:#1a2436; --heroC3:#14243d; --glowA:#3a2015; --glowB:#16283f;
+    --shadow:#000; --logoutBg:#1e2c42a6; --logoutLine:#3d4a63; --logoutInk:#ffb59d;
+    --logBg:#101a29; --supportHover:#1e2c42; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  html,body { max-width:100%; overflow-x:clip; }
+  body { font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif; margin:0;
+    color:var(--ink); line-height:1.5; min-height:100svh;
+    padding:clamp(14px,3vw,30px) max(12px,env(safe-area-inset-right))
+      calc(40px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    background:radial-gradient(900px 420px at 88% -90px,var(--glowA) 0,transparent 60%),
+      radial-gradient(820px 420px at -12% 0,var(--glowB) 0,transparent 55%),var(--bg); }
+  .wrap { width:100%; max-width:980px; margin:0 auto; }
+  .hero { position:relative; overflow:hidden; padding:clamp(22px,4vw,36px);
+    margin-bottom:14px; border:1px solid var(--heroLine); border-radius:clamp(20px,3vw,28px);
+    background:radial-gradient(520px 240px at 94% -35%,var(--heroA) 0,transparent 62%),
+      radial-gradient(460px 230px at -8% 118%,var(--heroB) 0,transparent 60%),
+      linear-gradient(135deg,var(--heroC1) 0%,var(--heroC2) 56%,var(--heroC3) 100%);
+    box-shadow:0 18px 44px #1e3a5f14; }
+  .heroTop { display:flex; align-items:center; gap:clamp(13px,2.5vw,18px); min-width:0; }
+  .heroTitle { min-width:0; }
+  #btnLogout { margin:0; flex:none; min-height:42px; padding:9px 16px;
+    border-radius:999px; background:var(--logoutBg); border-color:var(--logoutLine);
+    color:var(--logoutInk); font-size:14px; box-shadow:0 4px 14px #1e3a5f0d;
+    backdrop-filter:blur(6px); }
+  #btnTheme { margin:0 0 0 auto; flex:none; width:42px; height:42px; min-height:42px;
+    padding:0; border-radius:50%; display:grid; place-items:center; font-size:18px;
+    background:var(--logoutBg); border-color:var(--logoutLine); color:var(--ink);
+    box-shadow:0 4px 14px #1e3a5f0d; backdrop-filter:blur(6px); }
+  .logo { position:relative; width:clamp(50px,8vw,60px); height:clamp(50px,8vw,60px);
+    border-radius:18px; flex:none; display:grid; place-items:center; overflow:hidden;
+    color:#fff; font-size:clamp(26px,4vw,31px); font-weight:850; letter-spacing:-.04em;
+    text-shadow:0 1px 2px #7c1d0d55;
+    background:linear-gradient(145deg,#ff5a2e 0%,var(--accent) 48%,#c91f0a 100%);
+    box-shadow:0 14px 28px #e6331238,0 3px 8px #17233b1f,inset 0 1px 0 #ffffff66; }
+  .logo::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg,#ffffff38,transparent 48%); }
+  h1 { font-size:clamp(28px,5vw,40px); line-height:1.05; margin:0; letter-spacing:-.045em;
+    overflow-wrap:anywhere; }
+  h2 { font-size:17px; line-height:1.3; margin:0 0 8px; display:flex; align-items:center; gap:10px; }
+  .step { width:27px; height:27px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:var(--stepBg); color:var(--accent); font-size:14px; font-weight:800; border:1px solid var(--stepLine); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:clamp(16px,3vw,24px); margin:14px 0; box-shadow:0 10px 30px #1e3a5f0f; }
+  .cardDesc { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  label { display:block; margin:0 0 6px; font-size:13px; font-weight:650; color:var(--label); }
+  input,select { width:100%; min-width:0; min-height:48px; height:48px; padding:0 13px;
+    border-radius:13px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink);
+    font:inherit; font-size:16px; outline:none;
+    transition:border-color .15s,box-shadow .15s,background .15s; }
+  input::placeholder { color:var(--placeholder); }
+  input:focus,select:focus { border-color:var(--accent2); background:var(--card);
+    box-shadow:0 0 0 4px #ff7a4522; }
+  input[type=file] { height:auto; min-height:56px; padding:10px 12px; border-style:dashed;
+    background:var(--fileBg); cursor:pointer; font-size:14px; }
+  input[type=file]::file-selector-button { min-height:40px; margin-right:12px; padding:8px 14px;
+    border:0; border-radius:10px; background:var(--fileBtn); color:#fff; font:inherit;
+    font-size:14px; font-weight:650; cursor:pointer; }
+  input[type=range] { height:48px; min-height:48px; padding:0; border:0; background:transparent;
+    accent-color:var(--accent); cursor:pointer; box-shadow:none; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; }
+  .loginRow { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  button { min-height:48px; padding:11px 18px; border-radius:13px; border:1.5px solid var(--line);
+    background:var(--card); color:var(--ink); cursor:pointer; font:inherit; font-size:15px;
+    font-weight:650; margin:14px 8px 0 0;
+    transition:transform .1s,box-shadow .15s,background .15s,border-color .15s; }
+  button:active:not(:disabled) { transform:translateY(1px); }
+  button.primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff;
+    border-color:transparent; padding:13px 24px; box-shadow:0 10px 22px #e6331238; }
+  button:disabled { opacity:.58; cursor:wait; }
+  @media (hover:hover) {
+    input:hover,select:hover { border-color:var(--hoverBorder); }
+    button:hover:not(:disabled) { background:var(--btnHover); box-shadow:0 6px 16px #1e3a5f14; }
+    button.primary:hover:not(:disabled) {
+      background:linear-gradient(135deg,#f03a16,#ff8652); }
+  }
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {
+    outline:3px solid #ff7a4555; outline-offset:2px; }
+  .pwWrap { position:relative; }
+  .pwWrap input { padding-right:76px; }
+  .pwToggle { position:absolute; right:6px; top:50%; transform:translateY(-50%); margin:0;
+    min-height:38px; min-width:58px; padding:7px 10px; border:0; background:var(--pwBg);
+    border-radius:10px; font-size:13px; }
+  .pwToggle:active:not(:disabled) { transform:translateY(-50%); }
+  #captchaBox { margin-top:16px; }
+  #captchaImg { display:block; max-width:100%; height:auto; border:1px solid var(--line);
+    border-radius:10px; background:#fff; margin:6px 0 10px; }
+  #turnstileBox { margin-top:16px; max-width:100%; overflow:hidden; }
+  #turnstileWidget { min-height:65px; max-width:100%; }
+  #turnstileWidget iframe { max-width:100%; }
+  #loginState,#uploadState { display:inline-block; max-width:100%; margin-top:14px;
+    vertical-align:middle; overflow-wrap:anywhere; }
+  #loginState:empty,#uploadState:empty { display:none; }
+  .ok { color:var(--ok); font-weight:700; } .err { color:var(--err); font-weight:700; }
+  #loginState .ok,#uploadState .ok { background:var(--okBg); border:1px solid var(--okLine);
+    border-radius:999px; padding:8px 12px; display:inline-block; }
+  #loginState .err,#uploadState .err { background:var(--errBg); border:1px solid var(--errLine);
+    border-radius:12px; padding:8px 12px; display:inline-block; }
+  button.busy { pointer-events:none; }
+  button.busy::after { content:""; display:inline-block; width:14px; height:14px;
+    margin-left:9px; vertical-align:-2px; border:2px solid currentColor;
+    border-top-color:transparent; border-radius:50%; animation:spin .7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .cropRow { display:grid; grid-template-columns:minmax(320px,420px) minmax(0,1fr);
+    gap:clamp(16px,3vw,26px); align-items:start; margin-top:16px; }
+  #cropWrap { position:relative; width:100%; max-width:420px; aspect-ratio:1; border-radius:0;
+    overflow:hidden; touch-action:none; background:var(--cropBg); border:1.5px solid var(--line); }
+  #crop { width:100%; height:100%; display:block; cursor:grab; }
+  #crop:active { cursor:grabbing; }
+  .cropSide { min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .cropSide .row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  small { color:var(--muted); }
+  #sizes { background:var(--surface2); border-radius:11px; padding:10px 12px; font-size:14px;
+    overflow-wrap:anywhere; }
+  #sizes:empty { display:none; }
+  details.quality { margin-top:2px; }
+  details.quality summary { min-height:44px; display:flex; align-items:center;
+    cursor:pointer; font-weight:700; color:var(--label); padding:8px 0; }
+  a { color:var(--accent); }
+  #logView h1 { margin:4px 0 14px; }
+  .logActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
+  .logActions button { margin:0; }
+  #logState { overflow-wrap:anywhere; }
+  #logPre { white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:14px; margin:0; max-width:100%; overflow-x:auto;
+    font:12.5px/1.65 ui-monospace,Consolas,monospace; color:var(--label); }
+  @media (max-width:860px) {
+    .cropRow { grid-template-columns:minmax(300px,380px) minmax(0,1fr); }
+  }
+  @media (max-width:700px) {
+    .card { border-radius:17px; }
+    .loginRow { grid-template-columns:1fr; }
+    .cropRow { grid-template-columns:1fr; }
+    #cropWrap { width:min(100%,440px); margin:0 auto; }
+    .cropSide { width:100%; }
+    #btnLogin,#btnUpload,#btnExportLog { width:100%; margin-right:0; }
+    #loginState,#uploadState { display:block; }
+    .logActions { display:grid; grid-template-columns:1fr 1fr; }
+    .logActions #btnLogBack { grid-column:1/-1; }
+    #logState { grid-column:1/-1; }
+  }
+  @media (max-width:430px) {
+    body { padding-left:max(10px,env(safe-area-inset-left));
+      padding-right:max(10px,env(safe-area-inset-right)); }
+    .hero { padding:22px 18px; }
+    #btnLogout { padding:8px 13px; font-size:13px; }
+    .card { padding:16px; }
+    .cropSide .row { gap:10px; }
+    input[type=file] { padding:9px; }
+    input[type=file]::file-selector-button { margin-right:9px; padding:8px 11px; }
+    #turnstileWidget { transform-origin:left top; }
+  }
+  @media (max-width:380px) {
+    /* Turnstile mặc định rộng 300px: thu nhẹ để không tràn màn hình nhỏ. */
+    #turnstileWidget { transform:scale(.9); width:300px; height:59px; }
+    .cropSide .row { grid-template-columns:1fr 1fr; }
+    h2 { font-size:16px; }
+  }
+  @media (min-width:1100px) {
+    .wrap { max-width:1020px; }
+    .card { padding:26px; }
+    #btnUpload { min-width:260px; }
+  }
+  .support { display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+    margin:18px 0 2px; }
+  .support a { min-height:48px; display:inline-flex; align-items:center; gap:9px;
+    padding:10px 18px; border:1px solid var(--line); border-radius:999px;
+    background:var(--card); color:var(--ink); font-weight:700; text-decoration:none;
+    box-shadow:0 6px 18px #1e3a5f0d;
+    transition:transform .1s,box-shadow .15s,background .15s,border-color .15s; }
+  .support a:active { transform:translateY(1px); }
+  .support svg { width:21px; height:21px; flex:none; }
+  .support .tg { color:#229ed9; } .support .ig { color:#d62976; }
+  @media (hover:hover) { .support a:hover { background:var(--supportHover); border-color:var(--hoverBorder);
+    box-shadow:0 8px 20px #1e3a5f16; } }
+  @media (max-width:430px) { .support a { flex:1 1 0; justify-content:center; padding:10px 12px; } }
+  @media (prefers-reduced-motion:reduce) {
+    *,*::before,*::after { animation-duration:.01ms !important;
+      animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="mainView">
+<header class="hero">
+  <div class="heroTop"><div class="logo" aria-hidden="true">G</div><div class="heroTitle">
+    <h1>Garena Avatar</h1>
+  </div><button id="btnTheme" type="button" aria-label="Chuyển giao diện sáng/tối" title="Sáng / tối">☾</button><button id="btnLogout" style="display:none">Đăng xuất</button></div>
+</header>
+
+
+<div class="card">
+  <h2><span class="step">1</span>Đăng nhập Garena</h2>
+  <div class="row loginRow">
+    <div><label for="account">Tài khoản</label><input id="account" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username, email hoặc số điện thoại"></div>
+    <div><label for="password">Mật khẩu</label><div class="pwWrap"><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu Garena"><button type="button" id="btnTogglePassword" class="pwToggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div></div>
+  </div>
+  <div id="captchaBox" style="display:none">
+    <label for="captcha">Server yêu cầu captcha — nhập mã trong ảnh:</label>
+    <img id="captchaImg" alt="captcha" style="display:block;margin:6px 0;background:#fff">
+    <input id="captcha" placeholder="Mã captcha">
+    <small>Ảnh tải trực tiếp từ captcha.garena.com. Nếu ảnh không hiện, bấm Đăng nhập lại để lấy mã mới.</small>
+  </div>
+  <div id="turnstileBox" style="display:none"><div id="turnstileWidget"></div></div>
+  <button id="btnLogin">Đăng nhập</button>
+  <span id="loginState" aria-live="polite"></span>
+</div>
+
+<div class="card">
+  <h2><span class="step">2</span>Chọn &amp; căn ảnh vuông</h2>
+  <p class="cardDesc">Chọn ảnh rõ nét nhất bạn có. Kéo ảnh để căn vị trí, dùng thanh zoom để phóng to.</p>
+  <label for="file">Ảnh avatar</label>
+  <input type="file" id="file" accept="image/*">
+  <div class="cropRow">
+    <div id="cropWrap"><canvas id="crop" width="720" height="720"></canvas></div>
+    <div class="cropSide">
+      <div><label for="zoom">Zoom</label>
+      <input type="range" id="zoom" min="1" max="4" step="0.01" value="1">
+      <small>Kéo ảnh để căn vị trí, lăn chuột / thanh trượt để zoom.</small></div>
+      <div id="sizes"></div>
+      <details class="quality">
+        <summary>Tùy chỉnh chất lượng (không bắt buộc)</summary>
+        <div class="row">
+          <div><label for="mainSize">Ảnh chính: cạnh (px)</label><input type="number" id="mainSize" value="960" min="160" max="2048"></div>
+          <div><label for="mainQ">Ảnh chính: JPEG quality</label><input type="number" id="mainQ" value="95" min="80" max="100"></div>
+          <div><label for="tnSize">Thumbnail: cạnh (px)</label><input type="number" id="tnSize" value="480" min="80" max="1024"></div>
+          <div><label for="tnQ">Thumbnail: JPEG quality</label><input type="number" id="tnQ" value="92" min="80" max="100"></div>
+        </div>
+        <small>Mặc định đã nét hơn app gốc (960 q95 + thumbnail 480 q92, so với 960 q80 +
+        thumbnail ~160 q85). Chống vỡ + làm nét tự động luôn bật.</small>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="step">3</span>Upload &amp; đổi avatar</h2>
+  <button id="btnUpload" class="primary">Upload avatar lên Garena</button>
+  <span id="uploadState" aria-live="polite"></span>
+</div>
+
+<div class="card">
+  <h2><span class="step">4</span>Nhật ký</h2>
+  <button id="btnExportLog">Xuất nhật ký</button>
+</div>
+
+<nav class="support" aria-label="Hỗ trợ">
+  <a class="tg" href="https://t.me/uwalie" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Telegram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.4 19 19.1c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.2 11.8c-1-.3-1-1 .2-1.4l17.3-6.7c.8-.3 1.5.2 1.2.7Z"/></svg><span>Telegram</span></a>
+  <a class="ig" href="https://instagram.com/uuwsa__" target="_blank" rel="noopener noreferrer" aria-label="Hỗ trợ qua Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+</nav>
+</div>
+
+<div id="logView" style="display:none">
+  <h1>Nhật ký chẩn đoán</h1>
+  <div class="card">
+    <div class="logActions">
+      <button id="btnLogBack">← Quay lại</button>
+      <button id="btnLogDownload" class="primary">Tải .txt</button>
+      <button id="btnLogCopy">Sao chép</button><span id="logState"></span>
+    </div>
+    <pre id="logPre"></pre>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let img = null, scale = 1, baseScale = 1, ox = 0, oy = 0, captchaKey = "";
+const canvas = $("crop"), ctx = canvas.getContext("2d");
+
+// API_BASE: rỗng = same-origin (giao diện do Worker phục vụ).
+// Bản Cloudflare Pages ghi đè mặc định này bằng URL Worker; sửa tay qua
+// localStorage.setItem("apiBase", "https://...") nếu cần.
+const API_BASE_DEFAULT = "__API_BASE_DEFAULT__";
+const API_BASE = (localStorage.getItem("apiBase") ?? API_BASE_DEFAULT).replace(/\/$/, "");
+// Turnstile tùy chọn: để rỗng = tắt (không hiện widget, không tải script
+// ngoài). Parent điền sitekey khi deploy nếu bật TURNSTILE_SECRET ở Worker.
+const TURNSTILE_SITEKEY = "__TURNSTILE_SITEKEY__";
+let turnstileToken = "", turnstileWidgetId = null;
+function resetTurnstile() {
+  turnstileToken = "";
+  if (turnstileWidgetId !== null && window.turnstile)
+    try { window.turnstile.reset(turnstileWidgetId); } catch {}
+}
+function initTurnstile() {
+  if (!TURNSTILE_SITEKEY) return;
+  $("turnstileBox").style.display = "block";
+  window.onTurnstileLoad = () => {
+    turnstileWidgetId = window.turnstile.render("#turnstileWidget", {
+      theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+      sitekey: TURNSTILE_SITEKEY,
+      callback: (token) => { turnstileToken = token; },
+      "expired-callback": () => { turnstileToken = ""; },
+      "error-callback": () => { turnstileToken = ""; },
+    });
+  };
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad";
+  script.async = true; script.defer = true;
+  document.head.appendChild(script);
+}
+
+// Nhật ký tích lũy trong bộ nhớ; bấm Xuất nhật ký để xem ngay trong cùng trang.
+// Mở trang chưa thao tác thì nhật ký trống. Mỗi mục thao tác là
+// { t, level, msg } (t = epoch ms) hoặc { t, section } cho dòng phân đoạn.
+// Xuất ra định dạng thống nhất, giờ địa phương của trình duyệt:
+//   [HH:MM:SS.mmm] [INFO|OK|LỖI|CẢNH BÁO] nội dung
+// Log hành động chi tiết theo từng bước để dễ kiểm soát/theo dõi, thuật
+// ngữ chuẩn (LoginPrepare, Login, session_token, upload, chunk,
+// UserInfoUpdate), nhưng không trùng lặp: mỗi bước một dòng kết
+// quả kèm chi tiết chính (mã lệnh/result, HTTP status, dung lượng, thời
+// lượng). Frontend không ghi dòng POST bắt đầu/kết quả trùng log Worker,
+// chỉ ghi lỗi mà Worker không ghi được (fetch lỗi, phản hồi không phải
+// JSON) và các bước phía trình duyệt (chọn/xuất ảnh).
+// Log Worker gửi kèm t (epoch UTC) + level; frontend đổi sang giờ địa
+// phương, in đúng một timestamp. Khi hiển thị/xuất, các dòng trong mỗi
+// đoạn thao tác được sắp xếp theo timestamp tăng dần (stable sort).
+const logBuf = [];
+const pad2 = n => String(n).padStart(2, "0");
+function timeOfDay(d) {
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}.` +
+    String(d.getMilliseconds()).padStart(3, "0");
+}
+function inferLevel(msg) {
+  if (/\bLỖI\b|lỗi/i.test(msg)) return "LỖI";
+  if (/cảnh báo/i.test(msg)) return "CẢNH BÁO";
+  if (/\bOK\b|thành công|hoàn tất/i.test(msg)) return "OK";
+  return "INFO";
+}
+function logLine(msg, level) {
+  const text = String(msg);
+  logBuf.push({ t: Date.now(), level: level || inferLevel(text), msg: text });
+}
+function logSection(title) { logBuf.push({ t: Date.now(), section: title }); }
+function logWorkerEntries(entries) {
+  if (!entries || !entries.length) return;
+  for (const e of entries) {
+    if (e && typeof e === "object" && "msg" in e) {
+      logBuf.push({ t: typeof e.t === "number" ? e.t : Date.now(),
+                    level: e.level || inferLevel(e.msg), msg: String(e.msg) });
+    } else {
+      // Tương thích log cũ dạng chuỗi "[HH:MM:SS.mmm UTC] nội dung":
+      // bỏ timestamp UTC để không in trùng hai mốc giờ.
+      const text = String(e).replace(/^\[\d{2}:\d{2}:\d{2}\.\d{3} UTC\] /, "");
+      logBuf.push({ t: Date.now(), level: inferLevel(text), msg: text });
+    }
+  }
+}
+// Sắp xếp để hiển thị/xuất: dòng phân đoạn === ... === giữ đầu đoạn của
+// nó, các dòng thao tác trong mỗi đoạn xếp theo timestamp tăng dần
+// (stable sort: timestamp bằng nhau giữ nguyên thứ tự gốc trong logBuf).
+function sortedLogEntries() {
+  const head = [];        // mọi thứ trước đoạn đầu tiên (nếu có)
+  const sections = [];    // [{ section, entries: [...] }]
+  let current = null;
+  for (const e of logBuf) {
+    if (e.section) {
+      current = { section: e, entries: [] };
+      sections.push(current);
+    } else if (!current) {
+      head.push(e);
+    } else {
+      current.entries.push(e);
+    }
+  }
+  const out = [...head];
+  for (const item of sections) {
+    const section = item.section, entries = item.entries;
+    out.push(section);
+    entries
+      .map((e, i) => [e, i])
+      .sort((a, b) => (a[0].t - b[0].t) || (a[1] - b[1]))
+      .forEach(([e]) => out.push(e));
+  }
+  return out;
+}
+function formatLogBody() {
+  const out = [];
+  for (const e of sortedLogEntries()) {
+    if (e.section) {
+      if (out.length) out.push("");
+      out.push(`=== ${e.section} — ${timeOfDay(new Date(e.t)).slice(0, 8)} ===`);
+    } else {
+      const lines = e.msg.split("\n");
+      out.push(`[${timeOfDay(new Date(e.t))}] [${e.level}] ${lines[0]}`);
+      for (const cont of lines.slice(1)) out.push(`    ${cont}`);
+    }
+  }
+  return out;
+}
+function logText() {
+  const body = formatLogBody();
+  // Chưa thao tác: một dòng ngắn khi xem/xuất, không ghi vào log tích lũy.
+  return body.length ? body.join("\n") + "\n" : "Chưa có thao tác nào.\n";
+}
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function logFileName() {
+  const d = new Date();
+  return `garena-avatar-log-${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}` +
+    `-${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}.txt`;
+}
+function downloadLogText(text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = logFileName(); a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+// Chế độ xem nhật ký ngay trong cùng trang/cùng tab: ẩn phần chính, hiện
+// toàn bộ log trong <pre> (nội dung được escape HTML). Quay lại giữ nguyên
+// trạng thái đăng nhập và ảnh crop vì DOM phần chính không bị hủy.
+let currentLogText = "";
+function refreshLogView() {
+  currentLogText = logText();
+  $("logPre").innerHTML = escapeHtml(currentLogText);
+}
+$("btnExportLog").onclick = () => {
+  refreshLogView();
+  $("logState").textContent = "";
+  $("mainView").style.display = "none";
+  $("logView").style.display = "block";
+  window.scrollTo(0, 0);
+};
+$("btnLogBack").onclick = () => {
+  $("logView").style.display = "none";
+  $("mainView").style.display = "block";
+  window.scrollTo(0, 0);
+};
+$("btnLogDownload").onclick = () => {
+  downloadLogText(currentLogText);
+  $("logState").innerHTML = `<span class="ok">Đã tải ${logFileName()}</span>`;
+};
+$("btnLogCopy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(currentLogText);
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = currentLogText;
+    document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  $("logState").innerHTML = `<span class="ok">Đã sao chép nhật ký</span>`;
+};
+function draw() {
+  ctx.fillStyle = "#e8eef7"; ctx.fillRect(0, 0, 720, 720);
+  if (!img) { ctx.fillStyle = "#7c8dab"; ctx.font = "600 28px sans-serif";
+    ctx.fillText("Chọn ảnh ở trên", 230, 365); return; }
+  const w = img.naturalWidth * baseScale * scale, h = img.naturalHeight * baseScale * scale;
+  ox = Math.min(0, Math.max(720 - w, ox)); oy = Math.min(0, Math.max(720 - h, oy));
+  ctx.drawImage(img, ox, oy, w, h);
+  updateSizes();
+}
+$("file").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  logSection("Chọn ảnh");
+  const url = URL.createObjectURL(f);
+  img = new Image();
+  logLine(`Chọn ảnh: ${f.name}, ${f.size} byte, định dạng ${f.type || "không xác định"}`);
+  img.onload = () => {
+    logLine(`Ảnh gốc: ${img.naturalWidth}×${img.naturalHeight}px, ${f.size} byte, ` +
+      `định dạng ${f.type || "không xác định"}`, "OK");
+    baseScale = Math.max(720 / img.naturalWidth, 720 / img.naturalHeight);
+    scale = 1; $("zoom").value = 1;
+    ox = (720 - img.naturalWidth * baseScale) / 2;
+    oy = (720 - img.naturalHeight * baseScale) / 2;
+    draw();
+  };
+  img.onerror = () => logLine(
+    `Ảnh gốc: trình duyệt không đọc được file ${f.name} (${f.size} byte, ` +
+    `định dạng ${f.type || "không xác định"})`, "LỖI");
+  img.src = url;
+});
+let drag = null;
+canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, ox, oy]; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const r = canvas.getBoundingClientRect(), k = 720 / r.width;
+  ox = drag[2] + (e.clientX - drag[0]) * k; oy = drag[3] + (e.clientY - drag[1]) * k; draw();
+});
+canvas.addEventListener("pointerup", () => drag = null);
+function setZoom(z) {
+  if (!img) return;
+  const cx = (360 - ox) / scale, cy = (360 - oy) / scale;
+  scale = Math.min(4, Math.max(1, z)); $("zoom").value = scale;
+  ox = 360 - cx * scale; oy = 360 - cy * scale; draw();
+}
+$("zoom").addEventListener("input", e => setZoom(parseFloat(e.target.value)));
+canvas.addEventListener("wheel", e => { e.preventDefault(); setZoom(scale * (e.deltaY < 0 ? 1.08 : 0.93)); }, {passive:false});
+
+// Chống vỡ + tăng độ nét tự động, luôn bật, không cần thao tác:
+// - Thu nhỏ nhiều bước (step-down) + smoothing chất lượng cao khi ảnh
+//   nguồn lớn hơn đích, tránh mất chi tiết/aliasing của một lần thu mạnh.
+// - Unsharp mask bán kính nhỏ (blur tách trục 3 tap, O(n)) với cường độ
+//   thích ứng theo tỉ lệ scale và độ chi tiết sẵn có của ảnh; ngưỡng
+//   threshold giữ vùng phẳng/da không bị làm nét quá mức. Thumbnail
+//   dùng cường độ nhẹ hơn. Không tăng bão hòa/contrast, giữ màu tự nhiên.
+function makeCanvas(dim) {
+  const c = document.createElement("canvas"); c.width = c.height = dim;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  return c;
+}
+function renderCrop(size) {
+  // vùng crop trong tọa độ ảnh gốc
+  const s = baseScale * scale;
+  const sx = -ox / s, sy = -oy / s, sw = 720 / s;
+  const ratio = size / sw;
+  const out = makeCanvas(size);
+  if (sw > size * 1.6) {
+    // Step-down: vẽ về kích thước trung gian (tối đa 2048 để nhẹ máy),
+    // rồi halving dần tới gần đích trước lần vẽ cuối.
+    let firstDim = Math.min(2048, Math.max(size * 2, Math.round(sw / 2)));
+    let curCanvas = makeCanvas(firstDim);
+    curCanvas.getContext("2d").drawImage(img, sx, sy, sw, sw, 0, 0, firstDim, firstDim);
+    while (curCanvas.width / 2 >= size) {
+      const nextDim = Math.round(curCanvas.width / 2);
+      const nextCanvas = makeCanvas(nextDim);
+      nextCanvas.getContext("2d").drawImage(curCanvas, 0, 0, nextDim, nextDim);
+      curCanvas = nextCanvas;
+    }
+    out.getContext("2d").drawImage(curCanvas, 0, 0, size, size);
+  } else {
+    out.getContext("2d").drawImage(img, sx, sy, sw, sw, 0, 0, size, size);
+  }
+  return { canvas: out, ratio: ratio };
+}
+function sharpenAmountFor(ratio, isThumb) {
+  // Phóng to càng nhiều càng cần nét bù; thu nhỏ thì nhẹ tay tránh halo.
+  let amount = ratio >= 1
+    ? 0.55 + Math.min(0.65, (ratio - 1) * 0.45)
+    : 0.30 + 0.25 * ratio;
+  if (isThumb) amount *= 0.7;
+  return amount;
+}
+function unsharpMask(imageData, amount, threshold) {
+  const w = imageData.width, h = imageData.height;
+  const srcData = imageData.data;
+  const tmpData = new Uint8ClampedArray(srcData.length);
+  const blurData = new Uint8ClampedArray(srcData.length);
+  // Blur ngang rồi dọc, kernel [1,2,1]/4, kẹp biên.
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = (row + x) * 4;
+      const l = (row + Math.max(0, x - 1)) * 4;
+      const r = (row + Math.min(w - 1, x + 1)) * 4;
+      for (let ch = 0; ch < 3; ch++)
+        tmpData[i + ch] = (srcData[l + ch] + 2 * srcData[i + ch] + srcData[r + ch]) / 4;
+      tmpData[i + 3] = srcData[i + 3];
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const up = Math.max(0, y - 1) * w, row = y * w, down = Math.min(h - 1, y + 1) * w;
+    for (let x = 0; x < w; x++) {
+      const i = (row + x) * 4, u = (up + x) * 4, d = (down + x) * 4;
+      for (let ch = 0; ch < 3; ch++)
+        blurData[i + ch] = (tmpData[u + ch] + 2 * tmpData[i + ch] + tmpData[d + ch]) / 4;
+      blurData[i + 3] = srcData[i + 3];
+    }
+  }
+  // Thích ứng theo ảnh: ảnh đã nhiều chi tiết/nhiễu thì giảm, ảnh mềm
+  // thì tăng nhẹ. Lấy mẫu thưa cho nhanh trên điện thoại.
+  let detail = 0, samples = 0;
+  for (let i = 0; i < srcData.length; i += 64) {
+    detail += (Math.abs(srcData[i] - blurData[i]) +
+               Math.abs(srcData[i + 1] - blurData[i + 1]) +
+               Math.abs(srcData[i + 2] - blurData[i + 2])) / 3;
+    samples++;
+  }
+  detail = samples ? detail / samples : 0;
+  let factor = detail <= 5 ? 1.15
+    : detail >= 20 ? 0.65
+    : 1.15 - (detail - 5) * (0.5 / 15);
+  const applied = Math.min(1.25, amount * factor);
+  for (let i = 0; i < srcData.length; i += 4) {
+    for (let ch = 0; ch < 3; ch++) {
+      const diff = srcData[i + ch] - blurData[i + ch];
+      const ad = Math.abs(diff);
+      if (ad > threshold)
+        srcData[i + ch] = srcData[i + ch] +
+          applied * (diff - Math.sign(diff) * threshold);
+    }
+  }
+  return applied;
+}
+function exportJPEG(size, quality, isThumb) {
+  return new Promise(resolve => {
+    const rendered = renderCrop(size);
+    const c = rendered.canvas;
+    const g = c.getContext("2d");
+    const threshold = (rendered.ratio >= 1 ? 2 : 3) + (isThumb ? 1 : 0);
+    let applied = 0;
+    try {
+      const imageData = g.getImageData(0, 0, size, size);
+      applied = unsharpMask(imageData,
+        sharpenAmountFor(rendered.ratio, isThumb), threshold);
+      g.putImageData(imageData, 0, 0);
+    } catch (e) { applied = 0; }
+    c.toBlob(b => b.arrayBuffer().then(buf => resolve({
+      bytes: new Uint8Array(buf), ratio: rendered.ratio,
+      amount: applied, threshold: threshold,
+    })), "image/jpeg", quality / 100);
+  });
+}
+const b64 = bytes => { let s = ""; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+let sizeTimer = null;
+function updateSizes() {
+  if (!img) return;
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(async () => {
+    const main = await exportJPEG(+$("mainSize").value, +$("mainQ").value, false);
+    const tn = await exportJPEG(+$("tnSize").value, +$("tnQ").value, true);
+    $("sizes").innerHTML = `Ảnh chính: <b>${(main.bytes.length/1024).toFixed(0)} KB</b> · ` +
+      `Thumbnail: <b>${(tn.bytes.length/1024).toFixed(0)} KB</b>`;
+  }, 250);
+}
+["mainSize","mainQ","tnSize","tnQ"].forEach(id => $(id).addEventListener("change", updateSizes));
+draw();
+
+$("btnTogglePassword").onclick = () => {
+  const input = $("password"), show = input.type === "password";
+  input.type = show ? "text" : "password";
+  $("btnTogglePassword").textContent = show ? "Ẩn" : "Hiện";
+  $("btnTogglePassword").setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+  $("btnTogglePassword").setAttribute("aria-pressed", String(show));
+  input.focus();
+};
+// Trạng thái nút đang xử lý: khóa nút, đổi nhãn và hiện spinner CSS.
+function setButtonBusy(btn, busy, busyLabel) {
+  if (busy) {
+    btn.dataset.label = btn.textContent;
+    btn.textContent = busyLabel;
+    btn.disabled = true;
+    btn.classList.add("busy");
+  } else {
+    if (btn.dataset.label) btn.textContent = btn.dataset.label;
+    btn.disabled = false;
+    btn.classList.remove("busy");
+  }
+}
+function creds() {
+  return { account: $("account").value, password: $("password").value,
+    account_type: "auto",
+    captcha_key: captchaKey, captcha: $("captcha").value,
+    turnstile_token: turnstileToken };
+}
+// Không ghi dòng POST bắt đầu/HTTP/kết quả: log Worker đã ghi từng bước.
+// Chỉ ghi 1 dòng khi Worker không ghi được (fetch lỗi, phản hồi không
+// phải JSON, hoặc lỗi không kèm log Worker).
+async function post(path, body) {
+  const t0 = performance.now();
+  const ms = () => Math.round(performance.now() - t0);
+  let r;
+  try {
+    r = await fetch(API_BASE + path, { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body) });
+  } catch (e) {
+    logLine(`POST ${path} thất bại: ${e && e.message || e} (${ms()}ms)`, "LỖI");
+    e._logged = true;
+    throw e;
+  }
+  const text = await r.text();
+  let data;
+  try { data = JSON.parse(text); }
+  catch (e) {
+    logLine(`POST ${path} thất bại: HTTP ${r.status}, phản hồi không phải JSON (${ms()}ms)`, "LỖI");
+    const err = new Error(`HTTP ${r.status}, phản hồi không phải JSON: ${text.slice(0, 200)}`);
+    err._logged = true;
+    throw err;
+  }
+  logWorkerEntries(data.log);
+  if (!data.ok && !(data.log && data.log.length))
+    logLine(`POST ${path} thất bại: HTTP ${r.status}` +
+      (data.result != null ? `, result=${data.result}` : "") +
+      (data.error ? `, ${data.error}` : "") + ` (${ms()}ms)`,
+      (r.status === 429 || r.status === 403) ? "CẢNH BÁO" : "LỖI");
+  if (path === "/api/login" || path === "/api/upload") resetTurnstile();
+  return data;
+}
+function handleCaptcha(res) {
+  if (res.need_captcha) {
+    // Không ghi log riêng: dòng lỗi result=105 (ERROR_CAPTCHA) đã đủ.
+    captchaKey = res.captcha_key;
+    $("captchaImg").src = res.captcha_url + "&t=" + Date.now();
+    $("captchaBox").style.display = "block";
+    $("captcha").value = ""; $("captcha").focus();
+  }
+}
+// Nút Đăng xuất chỉ hiện sau khi đăng nhập/upload thành công.
+function setLoggedIn(on, uid) {
+  $("btnLogout").style.display = on ? "" : "none";
+  if (on && uid) $("loginState").innerHTML =
+    `<span class="ok">Đăng nhập thành công</span>`;
+  if (!on) $("loginState").textContent = "";
+}
+$("btnLogin").onclick = async () => {
+  logSection("Đăng nhập");
+  setButtonBusy($("btnLogin"), true, "Đang đăng nhập...");
+  $("loginState").textContent = "Đang đăng nhập...";
+  try {
+    const res = await post("/api/login", creds());
+    handleCaptcha(res);
+    $("loginState").innerHTML = res.ok
+      ? `<span class="ok">Đăng nhập thành công</span>`
+      : `<span class="err">${res.error}</span>`;
+    if (res.ok) { $("captchaBox").style.display = "none"; captchaKey = "";
+      setLoggedIn(true, res.uid); }
+  } catch (e) {
+    if (!e._logged)
+      logLine(`Đăng nhập thất bại: ${e && e.message || e}`, "LỖI");
+    $("loginState").innerHTML = `<span class="err">${e}</span>`;
+  }
+  setButtonBusy($("btnLogin"), false);
+};
+$("btnLogout").onclick = async () => {
+  logSection("Đăng xuất");
+  await post("/api/logout", {});
+  setLoggedIn(false);
+  logLine("Đăng xuất thành công", "OK");
+};
+$("btnUpload").onclick = async () => {
+  if (!img) { alert("Hãy chọn ảnh trước."); return; }
+  logSection("Upload avatar");
+  setButtonBusy($("btnUpload"), true, "Đang upload...");
+  $("uploadState").textContent = "Đang upload...";
+  const t0 = performance.now();
+  try {
+    const main = await exportJPEG(+$("mainSize").value, +$("mainQ").value, false);
+    const tn = await exportJPEG(+$("tnSize").value, +$("tnQ").value, true);
+    logLine(`Ảnh xuất từ canvas: chính ${$("mainSize").value}×${$("mainSize").value} ` +
+      `q${$("mainQ").value}, ${main.bytes.length} byte; thumbnail ${$("tnSize").value}×${$("tnSize").value} ` +
+      `q${$("tnQ").value}, ${tn.bytes.length} byte; zoom=${scale.toFixed(3)}, ` +
+      `offset crop=(${Math.round(ox)}, ${Math.round(oy)})`);
+    logLine(`Xử lý ảnh tự động: chống vỡ + làm nét, scale chính=${main.ratio.toFixed(3)}, ` +
+      `unsharp chính=${main.amount.toFixed(2)} (ngưỡng ${main.threshold}); ` +
+      `scale thumbnail=${tn.ratio.toFixed(3)}, unsharp thumbnail=${tn.amount.toFixed(2)} ` +
+      `(ngưỡng ${tn.threshold})`);
+    const res = await post("/api/upload", { ...creds(),
+      main_b64: b64(main.bytes), tn_b64: b64(tn.bytes) });
+    handleCaptcha(res);
+    if (res.ok) {
+      setLoggedIn(true, res.uid);
+      $("uploadState").innerHTML = `<span class="ok">Thành công</span>`;
+    } else {
+      $("uploadState").innerHTML = `<span class="err">${res.error}</span>`;
+    }
+  } catch (e) {
+    if (!e._logged)
+      logLine(`Upload thất bại: ${e && e.message || e} (${Math.round(performance.now()-t0)}ms)`, "LỖI");
+    $("uploadState").innerHTML = `<span class="err">${e}</span>`;
+  }
+  setButtonBusy($("btnUpload"), false);
+};
+function syncThemeButton() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  $("btnTheme").textContent = dark ? "☀" : "☾";
+  document.querySelector('meta[name="theme-color"]')
+    .setAttribute("content", dark ? "#0d1320" : "#fff7f1");
+}
+$("btnTheme").onclick = () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("theme", next); } catch {}
+  syncThemeButton();
+  if (turnstileWidgetId !== null && window.turnstile) {
+    try { window.turnstile.remove(turnstileWidgetId); } catch {}
+    turnstileWidgetId = null; turnstileToken = "";
+    if (window.onTurnstileLoad) window.onTurnstileLoad();
+  }
+};
+syncThemeButton();
+initTurnstile();
+</script>
+</div>
+</body>
+</html>
