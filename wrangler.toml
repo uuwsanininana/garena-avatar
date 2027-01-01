@@ -1,0 +1,19 @@
+name = "garena-avatar"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Không có mã truy cập (đã bỏ theo yêu cầu): URL công khai, ai biết URL
+# cũng gọi được API. DEVICE_ID tùy chọn, đặt qua [vars] hoặc dashboard.
+# [vars]
+# DEVICE_ID = "a1b2c3d4e5f60718"
+
+# Chống lạm dụng khi vận hành công khai (tùy chọn nhưng nên bật):
+# 1) KV rate limit: tạo namespace rồi bỏ comment và điền id.
+#    npx wrangler kv namespace create garena-avatar-rate-limit
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT"
+# id = "<namespace-id>"
+# 2) Turnstile: đặt secret (không ghi vào file này) và điền sitekey vào
+#    hằng số TURNSTILE_SITEKEY trong index.html + pages/index.html
+#    (deploy.py tự điền nếu có biến môi trường TURNSTILE_SITEKEY).
+#    npx wrangler secret put TURNSTILE_SECRET
