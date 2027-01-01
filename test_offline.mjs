@@ -237,7 +237,7 @@ for (const kept of ["Chọn ảnh: ${f.name}, ${f.size} byte, định dạng",
 }
 assert.ok(!page.includes("#cropWrap::after"));
 assert.ok(page.includes("#cropWrap{position:relative;") && page.includes("border-radius:0"));
-assert.ok(!page.includes("/api/preview?file="));
+assert.ok(page.includes("/api/preview?file=")); // avatar hiện tại
 assert.ok(!page.includes('id="result"') && !page.includes("previewBox"));
 assert.ok(!page.includes("avatar_id server xác nhận") && !page.includes("URL avatar gốc"));
 assert.ok(page.includes("Thành công") && !page.includes("Đã đổi xong"));
@@ -256,8 +256,8 @@ assert.ok(page.includes('id="btnLogout" style="display:none"'));
 assert.ok(page.indexOf('id="btnLogout"') < page.indexOf("Đăng nhập Garena"));
 assert.ok(page.includes("#btnTheme{margin:0 0 0 auto;") && page.includes("#btnLogout{margin:0;"));
 assert.ok(!page.includes("#btnLogin,#btnLogout"));
-assert.ok(page.includes(`function ${M.setLoggedIn}(${M.on},${M.uid})`));
-assert.ok(page.includes(`${M.setLoggedIn}(true,${M.res}.uid)`));
+assert.ok(page.includes(`function ${M.setLoggedIn}(${M.on},${M.uid},${M.info})`));
+assert.ok(page.includes(`${M.setLoggedIn}(true,${M.res}.uid,${M.res}.info)`));
 assert.ok(page.includes(`${M.setLoggedIn}(false)`));
 
 // Sau đăng nhập: ẩn form + xóa mật khẩu khỏi DOM, creds giữ trong bộ
@@ -1085,3 +1085,29 @@ console.log("HTTP exchange không half-close + retry ngắn gọn: OK");
 }
 
 console.log("\nTất cả test offline đều đạt. (Chưa kết nối Garena.)");
+
+// Thông tin tài khoản: parse UserFullInfo, loại bỏ trường cá nhân
+{
+  const { parseAccountInfo, avatarDisplayUrl } = await import("./worker.js");
+  const avatarId = new Uint8Array(32);
+  avatarId.set([0x80,0,0,1], 8); // v có bit 0x80000000, đuôi 0
+  const basic = new Uint8Array([...pbUint(1,3), ...pbUint(2,632284473),
+    ...pbBytes(3,"grace_user"), ...pbBytes(4,"Grace"), ...pbBytes(5,avatarId)]);
+  const user = new Uint8Array([...pbBytes(1,basic),
+    ...pbBytes(2,"2000-01-01"), ...pbUint(3,1),
+    ...pbBytes(5,"Ha Noi secret")]);
+  const info = parseAccountInfo(user);
+  assert.equal(info.nickname, "Grace");
+  assert.equal(info.username, "grace_user");
+  assert.equal(info.uid, 632284473);
+  assert.equal(info.version, 3);
+  assert.ok(info.avatar_url.startsWith("https://avatar.garenanow.com/avatar/user/"));
+  const json = JSON.stringify(info);
+  for (const leak of ["2000-01-01","Ha Noi","birthday","gender","location"])
+    assert.ok(!json.includes(leak), "lộ trường cá nhân: "+leak);
+  assert.equal(parseAccountInfo(null), null);
+  assert.equal(avatarDisplayUrl(new Uint8Array(16), 1), null);
+  const src = readFileSync(new URL("./index.src.html", import.meta.url), "utf8");
+  assert.ok(src.includes("accountInfoHtml") && src.includes("Nickname"));
+  console.log("Thông tin tài khoản (không trường cá nhân): OK");
+}
