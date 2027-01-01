@@ -12,7 +12,7 @@ import worker, {
   errorLogLine, uploadImages, avatarIdFromServerFilename, GarenaClient,
   SECURITY_HEADERS, RATE_LIMITS, checkIpRateLimit, checkAccountLock,
   recordLoginFailure, clearLoginFailures, verifyTurnstile, accountHash,
-  isAuthFailure,
+  isAuthFailure, parseGameProfile, fetchGameProfile,
 } from "./worker.js";
 import { NAME_MAP, RENAME, buildHtml } from "./build.mjs";
 const M = NAME_MAP; // tên đã đổi trong bản deploy minify
@@ -293,13 +293,13 @@ assert.ok(page.includes(`${M.setLoggedIn}(false)`));
     setAttribute(k, v) { this.attrs[k] = v; } });
   for (const id of ["account", "password", "captcha", "captchaBox", "captchaImg",
                     "turnstileBox", "loginForm", "loginState", "btnLogout",
-                    "btnTogglePassword"])
+                    "btnTogglePassword", "gameProfile", "gameProfileCard"])
     els[id] = mkEl();
   let resets = 0;
   const api = new Function("$", "captchaKey", "turnstileToken",
     "TURNSTILE_SITEKEY", "resetTurnstile", "logWorkerEntries", "logLine",
     "API_BASE",
-    srcPage.slice(start, end) + "; return { creds, setLoggedIn };")(
+    srcPage.slice(start, end) + "; return { creds, setLoggedIn, renderGames };")(
     (id) => els[id], "", "", "", () => { resets++; }, () => {}, () => {}, "");
   // Chưa đăng nhập: upload thẳng lấy creds từ form như cũ
   els.account.value = "user@example.com"; els.password.value = "secret123";
@@ -330,6 +330,8 @@ assert.ok(page.includes(`${M.setLoggedIn}(false)`));
   assert.equal(api.creds().account, "");
   assert.equal(api.creds().password, "");
   assert.ok(resets >= 1, "đăng xuất phải reset Turnstile");
+  assert.equal(els.gameProfileCard.style.display, "none",
+    "đăng xuất phải ẩn card Hồ sơ game");
   console.log("UX sau đăng nhập (ẩn form/xóa mật khẩu/creds bộ nhớ): OK");
 }
 
@@ -1098,9 +1100,123 @@ console.log("HTTP exchange không half-close + retry ngắn gọn: OK");
                       "accountInfo", "Đã tải thông tin tài khoản",
                       "Không tải được thông tin tài khoản"])
     assert.ok(!workerSrc.includes(gone), gone);
-  assert.ok(workerSrc.includes("return { ok: true, uid };"));
   assert.ok(!/return \{ ok: true, uid, info/.test(workerSrc));
+  assert.ok(workerSrc.includes("games ? { ok: true, uid, games } : { ok: true, uid }"));
   console.log("Đã gỡ thông tin tài khoản (frontend + backend): OK");
+}
+
+
+// Hồ sơ game: parse phòng thủ gameStats, log CHỈ tên khóa, fetch trước
+// + fallback raw TCP, lỗi API trả null + 1 dòng cảnh báo (không hỏng
+// đăng nhập). Không token/thông tin cá nhân trong kết quả.
+{
+  const payload = {
+    userProfile: { username: "secretuser", nickname: "0901234567", avatarUrl: "x" },
+    gameProfiles: [
+      { gameId: 1, gameName: "Liên Quân Mobile",
+        gameStats: { name: "NhânVậtA", level: 30, rank: "Cao Thủ",
+          num_match: 1234, win_rate: 52.34, mvp_cnt: 100, kill_cnt: 5000,
+          assist_cnt: 6000, skill_level: 5, hero_cnt: 99, skin_cnt: 88,
+          redirect_url: "http://example.invalid" },
+        forumStats: { level: 9, posts: 10 } },
+      { gameId: 2, gameName: "Game B", gameStats: "{\"name\":\"B\",\"level\":\"12\"}" },
+      { gameId: 3, gameName: "", gameStats: null },
+      "rác", null,
+    ],
+  };
+  const logger = new Logger();
+  const games = parseGameProfile(payload, logger);
+  assert.equal(games.length, 2);
+  assert.deepEqual(games[0], { gameName: "Liên Quân Mobile", name: "NhânVậtA",
+    level: 30, rank: "Cao Thủ", num_match: 1234, win_rate: 52.34,
+    mvp_cnt: 100, kill_cnt: 5000, assist_cnt: 6000, skill_level: 5 });
+  assert.deepEqual(games[1], { gameName: "Game B", name: "B", level: "12" });
+  const gamesJson = JSON.stringify(games);
+  for (const gone of ["secretuser", "0901234567", "hero_cnt", "skin_cnt",
+                      "redirect_url", "forumStats", "userProfile"])
+    assert.ok(!gamesJson.includes(gone), gone);
+  // log tên khóa (kể cả khóa ẩn hero/skin để kiểm chứng), không giá trị
+  const keyLog = logger.lines.map((l) => l.msg).join("\n");
+  assert.ok(keyLog.includes("khóa gameStats = name, level, rank, num_match, " +
+    "win_rate, mvp_cnt, kill_cnt, assist_cnt, skill_level, hero_cnt, " +
+    "skin_cnt, redirect_url"), keyLog);
+  assert.ok(!keyLog.includes("NhânVậtA") && !keyLog.includes("0901234567"));
+
+  // fetch thành công: đúng URL + header Session-Key/Accept, không fallback
+  {
+    let seen = null;
+    const lg = new Logger();
+    const out = await fetchGameProfile(
+      () => { throw new Error("không được fallback"); }, 632284473n, "APPTOKEN", lg,
+      { fetchFn: async (url, init) => { seen = { url, init };
+          return { ok: true, status: 200, json: async () => payload }; } });
+    assert.equal(out.length, 2);
+    assert.equal(seen.url,
+      "http://gameprofile.garenanow.com/api/game_profile/?uid=632284473&region=vn&native=1");
+    assert.equal(seen.init.headers["Session-Key"], "APPTOKEN");
+    assert.equal(seen.init.headers["Accept"], "application/json");
+    assert.ok(lg.lines.some((l) => /^Hồ sơ game: HTTP 200, 2 game \(\d+ms\)$/.test(l.msg)
+      && l.level === "OK"), JSON.stringify(lg.lines));
+    assert.ok(!JSON.stringify(lg.lines).includes("APPTOKEN"));
+  }
+  // fetch lỗi -> fallback raw TCP đúng host/path/header
+  {
+    const body = JSON.stringify(payload);
+    const state = {}; let target = null;
+    const lg = new Logger();
+    const out = await fetchGameProfile(
+      (t) => { target = t; return fakeSocket(
+        [`HTTP/1.1 200 OK\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`], state); },
+      123n, "APPTOKEN", lg,
+      { fetchFn: async () => { throw new Error("fetch http bị chặn"); } });
+    assert.equal(out.length, 2);
+    assert.deepEqual(target, { hostname: "gameprofile.garenanow.com", port: 80 });
+    const req = Buffer.concat(state.writes.map((w) => Buffer.from(w))).toString("utf8");
+    assert.ok(req.startsWith(
+      "GET /api/game_profile/?uid=123&region=vn&native=1 HTTP/1.1\r\n" +
+      "Host: gameprofile.garenanow.com\r\nSession-Key: APPTOKEN\r\n" +
+      "Accept: application/json\r\n"), req.slice(0, 200));
+  }
+  // cả fetch lẫn TCP lỗi -> null + đúng 1 dòng cảnh báo, không ném lỗi
+  {
+    const lg = new Logger();
+    const out = await fetchGameProfile(
+      () => fakeSocket([], {}), 123n, "APPTOKEN", lg,
+      { fetchFn: async () => ({ ok: false, status: 503, json: async () => ({}) }) });
+    assert.equal(out, null);
+    const warns = lg.lines.filter((l) => l.level === "CẢNH BÁO");
+    assert.equal(warns.length, 1, JSON.stringify(lg.lines));
+    assert.ok(warns[0].msg.startsWith("Hồ sơ game: không tải được ("), warns[0].msg);
+    assert.ok(warns[0].msg.includes("bỏ qua"));
+    assert.ok(!warns[0].msg.includes("APPTOKEN"));
+  }
+  // app token: getSessionToken(10037) gửi app_id tag 1, không ghi đè token upload
+  {
+    const lg = new Logger();
+    const client = new GarenaClient("mconnect.gxx.garenanow.com", 19000, lg,
+      () => { throw new Error("no socket"); });
+    client.sessionToken = "UPLOADTOKEN";
+    let sent = null;
+    client.request = async (command, body) => {
+      assert.equal(command, 278); sent = body;
+      return pbBytes(1, "APPTOKEN");
+    };
+    assert.equal(await client.getSessionToken(10037), "APPTOKEN");
+    assert.equal(pbParse(sent).get(1)[0], 10037n);
+    assert.equal(client.sessionToken, "UPLOADTOKEN");
+    assert.ok(lg.lines.some((l) => l.msg.includes("app_id=10037")));
+  }
+  // Frontend: card riêng "Hồ sơ game" ẩn mặc định, ngoài card bước 1
+  assert.ok(page.includes('id="gameProfileCard" style="display:none"'));
+  assert.ok(page.includes("<h2>Hồ sơ game</h2>"));
+  assert.ok(page.indexOf('id="loginState"') < page.indexOf('id="gameProfileCard"'));
+  assert.ok(page.indexOf('id="gameProfileCard"') < page.indexOf("Chọn &amp; căn ảnh vuông"));
+  assert.ok(page.includes(`function ${M.renderGames}(`));
+  assert.ok(page.includes(`${M.renderGames}(${M.res}.games)`));
+  for (const label of ["Nhân vật", "Cấp độ", "Hạng", "Số trận",
+                       "Tỉ lệ thắng", "MVP", "Hạ gục", "Hỗ trợ"])
+    assert.ok(page.includes(label), label);
+  console.log("Hồ sơ game (parse/log khóa/fetch+fallback/lỗi bỏ qua/card riêng): OK");
 }
 
 console.log("\nTất cả test offline đều đạt. (Chưa kết nối Garena.)");
